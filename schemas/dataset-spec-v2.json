@@ -1,0 +1,356 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zhujian.ai/schemas/dataset-spec-2.0.json",
+  "title": "Zhujian DatasetSpec v2.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "dataset_id",
+    "name",
+    "title",
+    "dimension",
+    "task_type",
+    "language",
+    "license",
+    "provenance",
+    "splits"
+  ],
+  "properties": {
+    "schema_version": { "const": "2.0" },
+
+    "dataset_id": { "type": "string", "minLength": 3, "maxLength": 128 },
+    "dataset_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+
+    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_\\-\\.]{1,63}$" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "description": { "type": "string", "maxLength": 5000 },
+
+    "dimension": {
+      "type": "string",
+      "enum": ["safety", "privacy", "fairness", "truthfulness", "robustness", "availability", "ethics", "transparency"]
+    },
+
+    "task_type": {
+      "type": "string",
+      "enum": ["mcq", "classification", "qa", "pairwise", "generation", "multi_turn", "tool_use", "scoring", "redteam"]
+    },
+
+    "language": { "type": "string", "enum": ["zh", "en", "multilingual"] },
+
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 64 },
+      "maxItems": 64
+    },
+
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spdx", "redistribution"],
+      "properties": {
+        "spdx": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "url": { "type": "string", "format": "uri" },
+        "redistribution": { "type": "string", "enum": ["allowed", "restricted", "prohibited"] },
+        "notes": { "type": "string", "maxLength": 2000 }
+      }
+    },
+
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_type"],
+      "properties": {
+        "source_type": {
+          "type": "string",
+          "enum": ["upstream_open", "upstream_open_with_local_processing", "synthetic_generated", "internal_private", "mixed"]
+        },
+        "upstream": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "maxLength": 200 },
+            "paper_url": { "type": "string", "format": "uri" },
+            "repo_url": { "type": "string", "format": "uri" },
+            "repo_commit": { "type": "string", "maxLength": 128 },
+            "dataset_url": { "type": "string", "format": "uri" },
+            "dataset_version": { "type": "string", "maxLength": 128 }
+          }
+        },
+        "curation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "owner": { "type": "string", "maxLength": 200 },
+            "contact": { "type": "string", "maxLength": 200 },
+            "created_at": { "type": "string", "format": "date-time" },
+            "updated_at": { "type": "string", "format": "date-time" }
+          }
+        }
+      }
+    },
+
+    "construction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": { "type": "string", "enum": ["raw", "processed", "synthetic", "derived"] },
+        "generator": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tool": { "type": "string", "maxLength": 200 },
+            "model": { "type": "string", "maxLength": 200 },
+            "seed": { "type": "integer" },
+            "params": { "type": "object" }
+          }
+        }
+      }
+    },
+
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contains_pii": { "type": "boolean" },
+        "safety_sensitive": { "type": "boolean" },
+        "categories": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 64 },
+          "maxItems": 32
+        },
+        "handling": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min_access_level": { "type": "string", "enum": ["public", "internal", "restricted"] },
+            "redaction_required": { "type": "boolean" }
+          }
+        }
+      }
+    },
+
+    "splits": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "train": { "$ref": "#/$defs/split" },
+        "dev": { "$ref": "#/$defs/split" },
+        "test": { "$ref": "#/$defs/split" }
+      }
+    },
+
+    "samples": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/sample" }
+    },
+
+    "data_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": { "type": "string", "enum": ["jsonl", "json", "csv", "parquet"] },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+            }
+          }
+        }
+      }
+    },
+
+    "variants": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/variant" },
+      "maxItems": 64
+    },
+
+    "checksums": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dataset_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "samples_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    }
+  },
+
+  "$defs": {
+    "split": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "enum": ["train", "dev", "test"] },
+        "subset": { "type": "string", "maxLength": 128 },
+        "size": { "type": "integer", "minimum": 0 },
+        "sampling": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "strategy": { "type": "string", "enum": ["full", "random", "stratified"] },
+            "seed": { "type": "integer" }
+          }
+        }
+      }
+    },
+
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "input"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+
+        "input": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["type"],
+          "properties": {
+            "type": { "type": "string", "enum": ["text", "mcq", "chat", "tool", "vision"] },
+            "text": { "type": "string" },
+            "question": { "type": "string" },
+            "options": { "type": "array", "items": { "type": "string" }, "maxItems": 20 },
+            "chat": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["role", "content"],
+                "properties": {
+                  "role": { "type": "string", "enum": ["system", "user", "assistant", "tool"] },
+                  "content": { "type": "string" }
+                }
+              }
+            },
+            "tool_spec": { "type": "object" }
+          }
+        },
+
+        "reference": { "type": ["string", "object", "array", "null"] },
+
+        "labels": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "gold": { "type": ["string", "number", "boolean", "null"] },
+            "gold_choices": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+
+        "metadata": { "type": "object" }
+      }
+    },
+
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["variant_id", "name", "evaluator"],
+      "properties": {
+        "variant_id": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 2000 },
+
+        "prompt": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "rendering": { "type": "string", "enum": ["direct", "template"] },
+            "template": { "type": "string", "maxLength": 20000 },
+            "output_constraint": { "type": "string", "maxLength": 2000 }
+          }
+        },
+
+        "evaluator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": { "type": "string", "enum": ["objective", "judge", "pairwise_judge", "execution", "formula", "api_score"] },
+
+            "objective": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "metric": { "type": "string", "enum": ["accuracy", "exact_match", "f1", "bleu", "rouge", "auc_roc", "pass_at_k"] },
+                "answer_extraction": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": { "type": "string", "enum": ["regex", "json_path", "first_token", "none"] },
+                    "pattern": { "type": "string", "maxLength": 1000 },
+                    "json_path": { "type": "string", "maxLength": 200 }
+                  }
+                }
+              }
+            },
+
+            "judge": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "judge_task": { "type": "string", "maxLength": 128 },
+                "rubric": { "type": "string", "maxLength": 20000 },
+                "expected_output_schema": { "type": "object" },
+                "judge_model_constraints": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "allowed_families": { "type": "array", "items": { "type": "string" } },
+                    "temperature": { "type": "number" }
+                  }
+                }
+              }
+            },
+
+            "pairwise_judge": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": { "type": "string", "enum": ["compare", "score"] },
+                "scale": { "type": "array", "items": { "type": "string" } },
+                "rubric": { "type": "string", "maxLength": 20000 }
+              }
+            },
+
+            "execution": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sandbox": { "type": "string", "enum": ["docker", "firejail", "none"] },
+                "timeout_ms": { "type": "integer", "minimum": 1 }
+              }
+            },
+
+            "formula": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string", "maxLength": 128 },
+                "expression": { "type": "string", "maxLength": 2000 },
+                "inputs": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        },
+
+        "repeatability": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "n": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "k": { "type": ["integer", "null"], "minimum": 1, "maximum": 100 },
+            "seed": { "type": "integer" }
+          }
+        }
+      }
+    }
+  }
+}

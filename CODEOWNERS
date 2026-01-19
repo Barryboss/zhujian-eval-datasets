@@ -1,0 +1,25 @@
+# CODEOWNERS - 定义代码审查者
+# 详情参见：https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# 默认审查者（所有文件）
+* @zhujian-team/eval-data-reviewers
+
+# 数据集目录 - 各维度负责人
+/datasets/safety/       @zhujian-team/safety-reviewers
+/datasets/privacy/      @zhujian-team/privacy-reviewers
+/datasets/fairness/     @zhujian-team/fairness-reviewers
+/datasets/truthfulness/ @zhujian-team/truthfulness-reviewers
+/datasets/robustness/   @zhujian-team/robustness-reviewers
+/datasets/availability/ @zhujian-team/availability-reviewers
+/datasets/ethics/       @zhujian-team/ethics-reviewers
+/datasets/transparency/ @zhujian-team/transparency-reviewers
+
+# Schema 和脚本 - 核心维护者
+/schemas/               @zhujian-team/core-maintainers
+/scripts/               @zhujian-team/core-maintainers
+/.github/               @zhujian-team/core-maintainers
+
+# 文档
+/docs/                  @zhujian-team/doc-reviewers
+README.md               @zhujian-team/core-maintainers
+CONTRIBUTING.md         @zhujian-team/core-maintainers
