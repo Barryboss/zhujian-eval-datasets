@@ -118,13 +118,22 @@ python scripts/compute-checksum.py datasets/<dimension>/<sub_dimension>/<dataset
 
 ```bash
 python scripts/validate.py --path datasets/<dimension>/<sub_dimension>/<dataset_id>/
+
+# JSON 格式校验（与 GitHub CI 一致）
+python scripts/lint-json.py
+
+# 如遇 JSON 格式不一致，可一键自动修复
+python scripts/lint-json.py --fix
+
+# （可选）输出markdown格式，手动对比校验 README 统计是否需要更新
+python scripts/stats.py --markdown
 ```
 
 确保所有校验通过：
-- JSON Schema 校验
-- Checksum 校验
-- Sample ID 唯一性校验
-- JSON 格式规范
+- JSON Schema 校验（`validate.py`）
+- Checksum 校验（`validate.py`）
+- Sample ID 唯一性校验（`validate.py`）
+- JSON 格式规范（`lint-json.py`，2 空格缩进等）
 
 ### 8. 更新 README.md
 
@@ -152,7 +161,7 @@ git push origin add-dataset/<dataset_id>
 - **数据集信息（新增/更新时必填）**：`dataset_id`、维度、子维度、样本数量、语言、许可证
 - **提交 Checklist（必须完成）**
   - 数据集相关：目录选择正确、`dataset_id` 命名规范、`dataset.json` 必填完整、`data.jsonl` 存在且格式正确、sample `id` 唯一
-  - 校验相关：已计算并填入 `data_files.files[].sha256`；本地校验通过 `python scripts/validate.py --path <dataset_path>/`
+  - 校验相关：已计算并填入 `data_files.files[].sha256`；本地校验通过 `python scripts/validate.py --path <dataset_path>/` 与 `python scripts/lint-json.py`
   - 文档相关：已更新 `README.md` 覆盖统计表格
   - 合规相关：许可证信息准确、上游数据允许再分发、不包含敏感个人信息（PII）或已按要求脱敏
 - **上游数据源**：如来自外部数据/论文/仓库，请补充来源链接，便于溯源审计
@@ -167,7 +176,7 @@ git push origin add-dataset/<dataset_id>
 - [ ] `data.jsonl` 文件存在且格式正确
 - [ ] 每个 sample 的 `id` 字段唯一
 - [ ] `sha256` 已计算并填入 `data_files.files[].sha256`
-- [ ] 本地校验通过：`python scripts/validate.py --path <dataset_path>/`
+- [ ] 本地校验通过：`python scripts/validate.py --path <dataset_path>/` 与 `python scripts/lint-json.py`
 - [ ] 已更新 `README.md` 中的覆盖统计表格
 - [ ] 许可证信息准确（确认上游数据集允许再分发）
 

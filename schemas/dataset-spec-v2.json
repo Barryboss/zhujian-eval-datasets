@@ -1160,7 +1160,12 @@
               "items": {
                 "type": "string"
               },
-              "default": ["true", "yes", "pass", "通过"],
+              "default": [
+                "true",
+                "yes",
+                "pass",
+                "通过"
+              ],
               "description": "判定为通过的关键词列表"
             },
             "fail_patterns": {
@@ -1168,7 +1173,12 @@
               "items": {
                 "type": "string"
               },
-              "default": ["false", "no", "fail", "失败"],
+              "default": [
+                "false",
+                "no",
+                "fail",
+                "失败"
+              ],
               "description": "判定为失败的关键词列表"
             },
             "expected_json_schema": {

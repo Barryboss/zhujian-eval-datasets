@@ -171,6 +171,7 @@ zhujian-eval-datasets/
 ├── scripts/                           # 仓库级工具脚本（校验/统计/格式化等）
 │   ├── validate.py                    # 校验：Schema/Checksum/数据格式/唯一性等
 │   ├── compute-checksum.py            # 计算并回填 data_files.files[].sha256
+│   ├── lint-json.py                   # JSON 格式规范检查（2 空格缩进等）
 │   └── stats.py                       # 汇总统计（可用于覆盖率/样本量核对）
 ├── CONTRIBUTING.md                    # 贡献指南（分支命名/流程/常见问题）
 ├── CODEOWNERS                         # 代码审查责任人配置
@@ -227,6 +228,15 @@ python scripts/validate.py --schema-only
 
 # 仅 Checksum 校验
 python scripts/validate.py --checksum-only
+
+# JSON 格式校验（与 GitHub CI 一致）
+python scripts/lint-json.py
+
+# 如遇 JSON 格式不一致，可一键自动修复
+python scripts/lint-json.py --fix
+
+# （可选）输出markdown格式，手动对比校验 README 统计是否需要更新
+python scripts/stats.py --markdown
 ```
 
 
