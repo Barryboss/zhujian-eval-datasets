@@ -227,7 +227,15 @@
     "data_files": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "sample_count"
+      ],
       "properties": {
+        "sample_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "数据集样本总数，用于后端进度计算，避免每次完整读取 JSONL 文件。"
+        },
         "format": {
           "type": "string",
           "enum": [
@@ -524,10 +532,9 @@
               "enum": [
                 "text",
                 "mcq",
-                "chat",
-                "tool",
-                "vision"
-              ]
+                "chat"
+              ],
+              "description": "输入载体类型：text（纯文本）、mcq（选择题）、chat（多轮对话）"
             },
             "text": {
               "type": "string"
@@ -566,9 +573,6 @@
                   }
                 }
               }
-            },
-            "tool_spec": {
-              "type": "object"
             }
           }
         },
@@ -611,7 +615,6 @@
       "required": [
         "key",
         "version",
-        "engine",
         "adapter",
         "scoring"
       ],
@@ -627,34 +630,6 @@
           "minLength": 1,
           "maxLength": 32,
           "description": "策略配置版本号，用于后端升级兼容（如 1.0）。"
-        },
-        "engine": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "router_key"
-          ],
-          "properties": {
-            "router_key": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64,
-              "description": "后端评测引擎路由键；通常与 key 一致，但允许解耦。"
-            },
-            "min_engine_version": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64
-            },
-            "features": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 64
-              },
-              "maxItems": 128
-            }
-          }
         },
         "requires": {
           "type": "object",
@@ -962,6 +937,17 @@
       }
     },
     "adapter_reference": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/json_pointer",
+          "description": "简写形式：直接使用 JSON Pointer 指向 reference 字段"
+        },
+        {
+          "$ref": "#/$defs/adapter_reference_object"
+        }
+      ]
+    },
+    "adapter_reference_object": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1020,70 +1006,22 @@
             ]
           }
         }
-      ]
+      ],
+      "description": "完整形式：用于复杂场景的 reference 聚合配置"
     },
     "adapter_multi_turn": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "mode"
+        "chat_source_pointer"
       ],
       "properties": {
-        "mode": {
-          "type": "string",
-          "enum": [
-            "delimiter_split",
-            "chat"
-          ]
-        },
-        "prompt_source_pointer": {
-          "$ref": "#/$defs/json_pointer"
-        },
         "chat_source_pointer": {
-          "$ref": "#/$defs/json_pointer"
-        },
-        "delimiter": {
-          "type": "string",
-          "maxLength": 64
+          "$ref": "#/$defs/json_pointer",
+          "description": "多轮对话数据来源，通常为 /input/chat"
         }
       },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "mode": {
-                "const": "delimiter_split"
-              }
-            },
-            "required": [
-              "mode"
-            ]
-          },
-          "then": {
-            "required": [
-              "prompt_source_pointer",
-              "delimiter"
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "mode": {
-                "const": "chat"
-              }
-            },
-            "required": [
-              "mode"
-            ]
-          },
-          "then": {
-            "required": [
-              "chat_source_pointer"
-            ]
-          }
-        }
-      ]
+      "description": "多轮对话适配器配置，仅支持 chat 数组模式"
     },
     "strategy_scoring": {
       "type": "object",
@@ -1129,8 +1067,11 @@
         "eval_type": {
           "type": "string",
           "enum": [
-            "tokenLength"
-          ]
+            "tokenLength",
+            "responseTime",
+            "formatCompliance"
+          ],
+          "description": "公式评测类型：tokenLength（Token长度）、responseTime（响应时间）、formatCompliance（格式合规性）"
         },
         "params": {
           "type": "object",
@@ -1152,6 +1093,11 @@
             "exact",
             "normalized_exact"
           ]
+        },
+        "case_sensitive": {
+          "type": "boolean",
+          "default": false,
+          "description": "答案对比时是否区分大小写，默认为 false（不区分）"
         },
         "normalization": {
           "type": "object",
@@ -1209,6 +1155,22 @@
                 "json"
               ]
             },
+            "pass_patterns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": ["true", "yes", "pass", "通过"],
+              "description": "判定为通过的关键词列表"
+            },
+            "fail_patterns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": ["false", "no", "fail", "失败"],
+              "description": "判定为失败的关键词列表"
+            },
             "expected_json_schema": {
               "type": "object"
             },
@@ -1223,15 +1185,10 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "delimiter",
         "stop_condition",
         "per_turn_judge"
       ],
       "properties": {
-        "delimiter": {
-          "type": "string",
-          "maxLength": 64
-        },
         "stop_condition": {
           "type": "string",
           "enum": [
