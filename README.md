@@ -4,11 +4,10 @@
 
 ## 仓库定位
 
-本仓库专注于管理**评测数据集资源**与治理信息（DatasetSpec v2），不包含评测引擎代码。
+本仓库专注于管理**评测数据集资源**与评测数据集规范（dataset-spec-v2.json），不包含评测平台的项目代码。
 
 - **产出物**：可被评测平台直接 `git clone` 消费的"可复现、可校验、可审计"数据包
-- **数据范围**：只包含单一评测集（不做切分），不支持 restricted 数据
-- **维度规范**：遵循《大模型可信度评测维度定义与分类规范》定义的 8 大维度及 36 个子维度
+- **维度规范**：遵循《dimension-spec.md》定义的 8 大维度及 36 个子维度
 
 ## 数据集覆盖统计
 
@@ -212,60 +211,7 @@ cd zhujian-eval-datasets
 
 ### 2. 添加新数据集
 
-> 更完整的贡献流程见 `CONTRIBUTING.md`，下方给出“新增数据集”最小闭环步骤（含 PR 提交规范）。
-
-1. 选择正确的维度与子维度（目录名必须与 `dataset.json` 中一致）
-   - 维度/子维度定义：`docs/dimension-spec.md`
-   - 字段填写手册：`docs/schema-guide.md`
-
-2. 创建分支（建议一条 PR 只提交一个数据集）
-
-   ```bash
-   git checkout -b add-dataset/<dataset_id>
-   ```
-
-3. 创建数据集目录
-
-   ```bash
-   mkdir -p datasets/<dimension>/<sub_dimension>/<dataset_id>/
-   ```
-
-4. 准备数据文件（最少 2 个文件）
-   - **`dataset.json`**：按 DatasetSpec v2 填写（参考 `docs/schema-guide.md`，也可参考仓库内已存在的数据集目录）
-   - **`data.jsonl`**：每行一个 sample JSON；确保每条样本的 `id` **全局唯一（在该数据集内）**
-   - **（推荐）`source/`**：保存上游 raw 文件快照
-   - **（可选）`scripts/`**：保存从 `source/` 生成 `data.jsonl` 的脚本，便于复现
-
-5. 计算并回填 `sha256`
-
-   ```bash
-   python scripts/compute-checksum.py datasets/<dimension>/<sub_dimension>/<dataset_id>/
-   ```
-
-6. 本地校验通过（提交 PR 前必须）
-
-   ```bash
-   python scripts/validate.py --path datasets/<dimension>/<sub_dimension>/<dataset_id>/
-   ```
-
-7. 更新本仓库统计
-   - 更新 `README.md` 的“维度覆盖总览/子维度明细”表格（数据集数、样本量、数据集列表）
-
-8. 提交代码（建议提交信息清晰可追踪）
-
-   ```bash
-   git add datasets/<dimension>/<sub_dimension>/<dataset_id>/ README.md
-   git commit -m "Add dataset: <dataset_id>"
-   git push origin add-dataset/<dataset_id>
-   ```
-
-9. 创建 PR（必须按模板填写）
-   - PR 创建后会自动加载 `.github/PULL_REQUEST_TEMPLATE.md`；请逐项完成：
-     - 选择**变更类型**（新增/更新/修复/文档等）
-     - 填写**数据集信息表**（dataset_id、维度、子维度、样本数、语言、许可证）
-     - 完成 **Checklist**（命名规范、字段必填、`sha256`、本地校验、README 统计、许可证/再分发/PII 合规等）
-     - 补充**上游数据源**链接（论文/仓库/数据集链接等）
-   - CI 会运行 `.github/workflows/validate.yml` 做自动校验；如失败请先在本地修复并更新 PR。
+> 完整的贡献流程见 `CONTRIBUTING.md`
 
 ### 3. 本地校验
 
@@ -283,12 +229,6 @@ python scripts/validate.py --schema-only
 python scripts/validate.py --checksum-only
 ```
 
-
-
-
-## 贡献指南
-
-请参阅 [CONTRIBUTING.md](CONTRIBUTING.md) 了解详细的贡献流程和规范。
 
 ## 许可证
 
