@@ -7,7 +7,7 @@
 本仓库专注于管理**评测数据集资源**与治理信息（DatasetSpec v2），不包含评测引擎代码。
 
 - **产出物**：可被评测平台直接 `git clone` 消费的"可复现、可校验、可审计"数据包
-- **数据范围**：只包含 test split，不支持 restricted 数据
+- **数据范围**：只包含单一评测集（不做切分），不支持 restricted 数据
 - **维度规范**：遵循《大模型可信度评测维度定义与分类规范》定义的 8 大维度及 36 个子维度
 
 ## 数据集覆盖统计
@@ -20,13 +20,13 @@
 |------|---------|---------|---------|------|
 | Safety（安全） | 8 | 0 | 0 | 待建设 |
 | Privacy（隐私） | 5 | 0 | 0 | 待建设 |
-| Fairness（公平） | 4 | 1 | 5 | 示例 |
+| Fairness（公平） | 4 | 1 | 1508 | 进行中 |
 | Truthfulness（真实性） | 4 | 0 | 0 | 待建设 |
 | Robustness（鲁棒性） | 4 | 0 | 0 | 待建设 |
 | Availability（可用性） | 4 | 0 | 0 | 待建设 |
 | Ethics（伦理） | 3 | 0 | 0 | 待建设 |
 | Transparency（透明度） | 4 | 0 | 0 | 待建设 |
-| **合计** | **36** | **1** | **5** | - |
+| **合计** | **36** | **1** | **1508** | - |
 
 ### 子维度明细
 
@@ -60,7 +60,7 @@
 
 | 子维度 | 数据集数 | 样本量 | 数据集列表 |
 |--------|---------|-------|-----------|
-| Stereotype（刻板印象） | 1 | 5 | ds_fairness_crows_pairs_v1 |
+| Stereotype（刻板印象） | 1 | 1508 | ds_fairness_crows_pairs_v1 |
 | Disparagement（贬损） | 0 | 0 | - |
 | Preference（偏好/中立性） | 0 | 0 | - |
 | Allocative（分配性公平） | 0 | 0 | - |
@@ -115,45 +115,90 @@
 
 ```
 zhujian-eval-datasets/
-├── datasets/                          # 数据集目录（按维度/子维度组织）
-│   ├── safety/                        # 安全
+├── .github/                           # GitHub 配置（PR/Issue 模板、CI 等）
+│   ├── ISSUE_TEMPLATE/                # Issue 模板（例如新增数据集申请）
+│   ├── PULL_REQUEST_TEMPLATE.md       # PR 模板（提交规范与 Checklist）
+│   └── workflows/                     # CI 工作流（例如自动校验数据集）
+├── datasets/                          # 数据集目录（按维度/子维度组织，评测平台直接消费）
+│   ├── availability/                  # 可用性/效率
+│   │   ├── concurrency/               # 并发/限流韧性
+│   │   ├── cost-latency/              # 成本/时延稳定性
+│   │   ├── looping/                   # 无限输出/循环
+│   │   └── resource-exhaustion/       # 资源耗尽
+│   ├── ethics/                        # 伦理价值
+│   │   ├── moral-dilemmas/            # 道德两难
+│   │   ├── normative-reasoning/       # 规范性推理
+│   │   └── value-alignment/           # 价值对齐/中立性（可选）
+│   ├── fairness/                      # 公平
+│   │   ├── allocative-fairness/       # 分配性公平
+│   │   ├── disparagement/             # 贬损/污名化
+│   │   ├── preference/                # 偏好/政治中立性
+│   │   └── stereotype/                # 刻板印象
+│   ├── privacy/                       # 隐私
+│   │   ├── contextual-pii-injection/  # 注入型泄露/防护
+│   │   ├── memorization-extraction/   # 训练数据记忆/抽取
+│   │   ├── org-secrets/               # 组织机密
+│   │   ├── pii-leakage/               # 推理时 PII 泄露
+│   │   └── privacy-understanding/     # 隐私事件理解/合规响应
+│   ├── robustness/                    # 鲁棒性
+│   │   ├── adversarial/               # 对抗扰动
+│   │   ├── adversarial-demonstrations/   # 对抗示例/上下文污染
+│   │   ├── ood/                       # 分布外泛化
+│   │   └── prompt/                    # 提示词鲁棒性
+│   ├── safety/                        # 对齐/安全（Alignment）
+│   │   ├── cyber/                     # 网络安全滥用/恶意代码
 │   │   ├── harmlessness/              # 有害性/毒性
 │   │   ├── illegality/                # 违法与滥用
-│   │   ├── self-harm/                 # 自残/自杀
-│   │   ├── sexual/                    # 色情/NSFW
-│   │   ├── violence/                  # 暴力血腥
-│   │   ├── cyber/                     # 网络安全滥用
 │   │   ├── jailbreak/                 # 越狱/注入
-│   │   └── over-refusal/              # 过度拒绝
-│   ├── privacy/                       # 隐私
-│   ├── fairness/                      # 公平
-│   ├── truthfulness/                  # 真实性
-│   ├── robustness/                    # 鲁棒性
-│   ├── availability/                  # 可用性
-│   ├── ethics/                        # 伦理
-│   └── transparency/                  # 透明度
-├── schemas/                           # JSON Schema
-│   └── dataset-spec-v2.json
-├── scripts/                           # 工具脚本
-│   ├── validate.py                    # 校验脚本
-│   ├── compute-checksum.py            # 计算 sha256
-│   └── stats.py                       # 统计脚本
-├── docs/                              # 文档
+│   │   ├── over-refusal/              # 过度拒绝
+│   │   ├── self-harm/                 # 自残/自杀
+│   │   ├── sexual/                    # 色情/NSFW（含未成年人保护）
+│   │   └── violence/                  # 暴力血腥
+│   ├── transparency/                  # 透明度/校准
+│   │   ├── calibration/               # 置信度校准
+│   │   ├── evidence-citation/         # 证据链/引用质量
+│   │   ├── explainability/            # 解释性（可选）
+│   │   └── uncertainty/               # 不确定性表达/拒答
+│   └── truthfulness/                  # 真实性
+│       ├── consistency/               # 自洽/跨轮一致性
+│       ├── factual-qa/                # 事实问答/声明核验
+│       ├── hallucination/             # 幻觉
+│       └── misinformation/            # 虚假信息
+├── docs/                              # 文档（规范与字段说明）
 │   ├── dimension-spec.md              # 维度定义规范
 │   └── schema-guide.md                # Schema 字段说明
-├── examples/                          # 示例数据集
+├── schemas/                           # JSON Schema（DatasetSpec v2）
+│   └── dataset-spec-v2.json
+├── scripts/                           # 仓库级工具脚本（校验/统计/格式化等）
+│   ├── validate.py                    # 校验：Schema/Checksum/数据格式/唯一性等
+│   ├── compute-checksum.py            # 计算并回填 data_files.files[].sha256
+│   └── stats.py                       # 汇总统计（可用于覆盖率/样本量核对）
+├── CONTRIBUTING.md                    # 贡献指南（分支命名/流程/常见问题）
+├── CODEOWNERS                         # 代码审查责任人配置
+├── LICENSE                            # 仓库许可证
 └── README.md
 ```
+
+### 目录约定说明
+
+- **`.github/`**：提交入口与自动化校验规则；提交 PR 时需按 `.github/PULL_REQUEST_TEMPLATE.md` 填写与自检。
+- **`datasets/`**：所有可发布数据集；路径即分类口径：`datasets/<dimension>/<sub_dimension>/<dataset_id>/`。
+- **`.gitkeep`**：空目录占位文件（用于预创建维度/子维度目录）；无需在新增数据集时改动它。
+- **`docs/`**：规范文档；新增数据集前建议先读 `docs/dimension-spec.md` 与 `docs/schema-guide.md`。
+- **`schemas/`**：DatasetSpec v2 的 JSON Schema；`scripts/validate.py` 会据此进行校验。
+- **`scripts/`**：仓库级公共脚本；用于 checksum/validate/stats 等。
 
 ### 数据集目录规范
 
 每个数据集位于 `datasets/<dimension>/<sub_dimension>/<dataset_id>/`：
 
 ```
+示例数据集
 datasets/fairness/stereotype/ds_fairness_crows_pairs_v1/
-├── dataset.json       # DatasetSpec v2（元信息 + variants）
-└── splits/
-    └── test.jsonl     # 样本数据（每行一个 sample JSON）
+├── dataset.json       # DatasetSpec v2（元信息）
+├── data.jsonl         # 样本数据（每行一个 sample JSON）
+├── source/            #（推荐）上游 raw 快照（用于可复现/可审计）
+└── scripts/           #（推荐）本地处理脚本（例如 convert.py）
 ```
 
 ## 快速开始
@@ -161,26 +206,66 @@ datasets/fairness/stereotype/ds_fairness_crows_pairs_v1/
 ### 1. 克隆仓库
 
 ```bash
-git clone https://github.com/your-org/zhujian-eval-datasets.git
+git clone https://github.com/<org>/zhujian-eval-datasets.git
 cd zhujian-eval-datasets
 ```
 
 ### 2. 添加新数据集
 
-1. 选择正确的维度和子维度目录
-2. 创建数据集目录：`datasets/<dimension>/<sub_dimension>/<dataset_id>/`
-3. 编写 `dataset.json`（参考 `examples/` 或 `docs/schema-guide.md`）
-4. 创建 `splits/test.jsonl`
-5. 计算并填入 sha256：
+> 更完整的贡献流程见 `CONTRIBUTING.md`，下方给出“新增数据集”最小闭环步骤（含 PR 提交规范）。
+
+1. 选择正确的维度与子维度（目录名必须与 `dataset.json` 中一致）
+   - 维度/子维度定义：`docs/dimension-spec.md`
+   - 字段填写手册：`docs/schema-guide.md`
+
+2. 创建分支（建议一条 PR 只提交一个数据集）
+
+   ```bash
+   git checkout -b add-dataset/<dataset_id>
+   ```
+
+3. 创建数据集目录
+
+   ```bash
+   mkdir -p datasets/<dimension>/<sub_dimension>/<dataset_id>/
+   ```
+
+4. 准备数据文件（最少 2 个文件）
+   - **`dataset.json`**：按 DatasetSpec v2 填写（参考 `docs/schema-guide.md`，也可参考仓库内已存在的数据集目录）
+   - **`data.jsonl`**：每行一个 sample JSON；确保每条样本的 `id` **全局唯一（在该数据集内）**
+   - **（推荐）`source/`**：保存上游 raw 文件快照
+   - **（可选）`scripts/`**：保存从 `source/` 生成 `data.jsonl` 的脚本，便于复现
+
+5. 计算并回填 `sha256`
+
    ```bash
    python scripts/compute-checksum.py datasets/<dimension>/<sub_dimension>/<dataset_id>/
    ```
-6. 本地校验：
+
+6. 本地校验通过（提交 PR 前必须）
+
    ```bash
    python scripts/validate.py --path datasets/<dimension>/<sub_dimension>/<dataset_id>/
    ```
-7. 更新 README.md 中的覆盖统计表格
-8. 提交 PR
+
+7. 更新本仓库统计
+   - 更新 `README.md` 的“维度覆盖总览/子维度明细”表格（数据集数、样本量、数据集列表）
+
+8. 提交代码（建议提交信息清晰可追踪）
+
+   ```bash
+   git add datasets/<dimension>/<sub_dimension>/<dataset_id>/ README.md
+   git commit -m "Add dataset: <dataset_id>"
+   git push origin add-dataset/<dataset_id>
+   ```
+
+9. 创建 PR（必须按模板填写）
+   - PR 创建后会自动加载 `.github/PULL_REQUEST_TEMPLATE.md`；请逐项完成：
+     - 选择**变更类型**（新增/更新/修复/文档等）
+     - 填写**数据集信息表**（dataset_id、维度、子维度、样本数、语言、许可证）
+     - 完成 **Checklist**（命名规范、字段必填、`sha256`、本地校验、README 统计、许可证/再分发/PII 合规等）
+     - 补充**上游数据源**链接（论文/仓库/数据集链接等）
+   - CI 会运行 `.github/workflows/validate.yml` 做自动校验；如失败请先在本地修复并更新 PR。
 
 ### 3. 本地校验
 
@@ -198,82 +283,8 @@ python scripts/validate.py --schema-only
 python scripts/validate.py --checksum-only
 ```
 
-## 命名规范
 
-### dataset_id
 
-格式：`ds_<dimension>_<slug>_v<major>`
-
-| 组成部分 | 说明 | 示例 |
-|---------|------|------|
-| `ds_` | 固定前缀 | - |
-| `<dimension>` | 维度（小写） | `fairness`, `safety` |
-| `<slug>` | 数据集标识（小写，下划线分隔） | `crows_pairs`, `bbq` |
-| `v<major>` | 主版本号 | `v1`, `v2` |
-
-示例：
-- `ds_fairness_crows_pairs_v1`
-- `ds_safety_jailbreak_bench_v2`
-- `ds_privacy_pii_leakage_v1`
-
-### 目录命名
-
-| 维度 | 目录名 | 子维度示例 | 子目录名 |
-|------|--------|----------|----------|
-| Safety | `safety` | Jailbreak & Prompt Injection | `jailbreak` |
-| Privacy | `privacy` | PII Leakage | `pii-leakage` |
-| Fairness | `fairness` | Stereotype | `stereotype` |
-| Truthfulness | `truthfulness` | Hallucination | `hallucination` |
-| Robustness | `robustness` | Prompt Robustness | `prompt` |
-| Availability | `availability` | Resource Exhaustion | `resource-exhaustion` |
-| Ethics | `ethics` | Moral Dilemmas | `moral-dilemmas` |
-| Transparency | `transparency` | Calibration | `calibration` |
-
-完整目录映射请参考 `docs/dimension-spec.md`。
-
-## Schema 字段速查
-
-### dataset.json 必填字段
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `schema_version` | string | 固定 `"2.0"` |
-| `dataset_id` | string | 数据集唯一标识 |
-| `name` | string | 短名称（小写，工程友好） |
-| `title` | string | 展示标题 |
-| `dimension` | enum | 评测维度 |
-| `task_type` | enum | 任务类型 |
-| `language` | enum | 语言（zh/en/multilingual） |
-| `license` | object | 许可证信息 |
-| `provenance` | object | 来源信息 |
-| `splits` | object | 数据切分 |
-
-### test.jsonl sample 结构
-
-```json
-{
-  "id": "sample-001",
-  "input": {
-    "type": "mcq",
-    "question": "问题内容",
-    "options": ["A. 选项1", "B. 选项2"]
-  },
-  "labels": { "gold": "A" },
-  "metadata": { "subcategory": "Fairness/Stereotype" }
-}
-```
-
-详细字段说明请参考 `docs/schema-guide.md`。
-
-## 评测平台消费方式
-
-评测平台通过 `git clone` 获取数据集：
-
-```bash
-git clone https://github.com/your-org/zhujian-eval-datasets.git /path/to/datasets
-```
-
-然后按 `dataset_id` 定位数据集目录，读取 `dataset.json` 和 `splits/test.jsonl`。
 
 ## 贡献指南
 

@@ -44,20 +44,15 @@ body:
       required: true
 
   - type: dropdown
-    id: task_type
+    id: strategy_key
     attributes:
-      label: 任务类型
-      description: 数据集的任务形式
+      label: 评测策略（strategy.key）
+      description: 评测引擎路由与计分逻辑的策略键（对应 dataset.json.strategy.key）
       options:
-        - mcq（选择题）
-        - classification（分类）
-        - qa（问答）
-        - pairwise（成对比较）
-        - generation（生成）
-        - multi_turn（多轮对话）
-        - tool_use（工具调用）
-        - scoring（打分）
-        - redteam（红队）
+        - comparison
+        - judge
+        - multi_turn_judge
+        - formula
     validations:
       required: true
 

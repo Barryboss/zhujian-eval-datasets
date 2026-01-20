@@ -30,7 +30,7 @@
 - [ ] 选择了正确的维度和子维度目录
 - [ ] `dataset_id` 命名符合规范：`ds_<dimension>_<slug>_v<major>`
 - [ ] `dataset.json` 所有必填字段已完整填写
-- [ ] `splits/test.jsonl` 文件存在且格式正确
+- [ ] `data.jsonl` 文件存在且格式正确
 - [ ] 每个 sample 的 `id` 字段唯一
 
 ### 校验相关

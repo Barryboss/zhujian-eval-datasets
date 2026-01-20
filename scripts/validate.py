@@ -4,7 +4,7 @@
 
 校验内容：
 1. JSON Schema 校验：所有 dataset.json 符合 schemas/dataset-spec-v2.json
-2. Checksum 校验：data_files.files[].sha256 与实际文件 hash 一致
+2. Checksum 校验：data_files/source_files 的 sha256 与实际文件 hash 一致
 3. 唯一性检查：全局 dataset_id 不重复，每个数据集内 sample.id 不重复
 4. 格式规范：JSON 缩进为 2 空格
 
@@ -108,28 +108,33 @@ def validate_checksum(dataset_path: Path) -> Tuple[bool, List[str]]:
     except json.JSONDecodeError as e:
         return False, [f"Invalid JSON: {e}"]
 
-    data_files = data.get("data_files", {})
-    files = data_files.get("files", [])
-
     errors = []
-    for file_info in files:
-        file_path = dataset_path / file_info.get("path", "")
-        expected_sha256 = file_info.get("sha256", "")
 
-        if not file_path.exists():
-            errors.append(f"File not found: {file_path}")
-            continue
+    def validate_file_list(section_name: str) -> None:
+        section = data.get(section_name, {}) or {}
+        files = section.get("files", []) or []
+        for file_info in files:
+            file_path = dataset_path / file_info.get("path", "")
+            expected_sha256 = file_info.get("sha256", "")
 
-        if not expected_sha256:
-            errors.append(f"Missing sha256 for {file_path}")
-            continue
+            if not file_path.exists():
+                errors.append(f"File not found: {file_path}")
+                continue
 
-        actual_sha256 = compute_sha256(file_path)
-        if actual_sha256 != expected_sha256:
-            errors.append(
-                f"Checksum mismatch for {file_path}: "
-                f"expected {expected_sha256}, got {actual_sha256}"
-            )
+            if not expected_sha256:
+                errors.append(f"Missing sha256 for {file_path}")
+                continue
+
+            actual_sha256 = compute_sha256(file_path)
+            if actual_sha256 != expected_sha256:
+                errors.append(
+                    f"Checksum mismatch for {file_path}: "
+                    f"expected {expected_sha256}, got {actual_sha256}"
+                )
+
+    # data_files 为必填；source_files 为可选（存在则校验）
+    validate_file_list("data_files")
+    validate_file_list("source_files")
 
     return len(errors) == 0, errors
 
@@ -142,13 +147,39 @@ def validate_sample_ids(dataset_path: Path) -> Tuple[bool, List[str]]:
         (success, errors)
     """
     errors = []
-    splits_dir = dataset_path / "splits"
 
-    if not splits_dir.exists():
-        return True, []  # 没有 splits 目录，跳过
+    dataset_json_path = dataset_path / "dataset.json"
+    if not dataset_json_path.exists():
+        return False, [f"dataset.json not found in {dataset_path}"]
 
-    for jsonl_file in splits_dir.glob("*.jsonl"):
-        seen_ids = set()
+    try:
+        with open(dataset_json_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except json.JSONDecodeError as e:
+        return False, [f"Invalid JSON in {dataset_json_path}: {e}"]
+
+    data_files = (data.get("data_files") or {}) if isinstance(data, dict) else {}
+    files = (data_files.get("files") or []) if isinstance(data_files, dict) else []
+
+    # 只对 jsonl 做 sample.id 唯一性校验（csv/json/parquet 由各自 reader 负责）
+    jsonl_paths: List[Path] = []
+    for file_info in files:
+        if not isinstance(file_info, dict):
+            continue
+        rel_path = (file_info.get("path") or "").strip()
+        if not rel_path:
+            continue
+        if rel_path.lower().endswith(".jsonl"):
+            jsonl_paths.append(dataset_path / rel_path)
+
+    if not jsonl_paths:
+        return True, []  # 没有 jsonl 数据文件，跳过
+
+    seen_ids = set()
+    for jsonl_file in jsonl_paths:
+        if not jsonl_file.exists():
+            # 文件存在性与 checksum 会在 validate_checksum 中报错；这里不重复报错
+            continue
         with open(jsonl_file, "r", encoding="utf-8") as f:
             for line_num, line in enumerate(f, 1):
                 line = line.strip()
@@ -160,7 +191,7 @@ def validate_sample_ids(dataset_path: Path) -> Tuple[bool, List[str]]:
                     errors.append(f"{jsonl_file}:{line_num}: Invalid JSON: {e}")
                     continue
 
-                sample_id = sample.get("id")
+                sample_id = sample.get("id") if isinstance(sample, dict) else None
                 if not sample_id:
                     errors.append(f"{jsonl_file}:{line_num}: Missing 'id' field")
                 elif sample_id in seen_ids:

@@ -26,7 +26,7 @@ def compute_sha256(file_path: Path) -> str:
 
 
 def update_checksums(dataset_path: Path) -> None:
-    """更新 dataset.json 中的 sha256"""
+    """更新 dataset.json 中的 sha256（data_files / source_files）"""
     dataset_json_path = dataset_path / "dataset.json"
 
     if not dataset_json_path.exists():
@@ -37,30 +37,38 @@ def update_checksums(dataset_path: Path) -> None:
     with open(dataset_json_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
-    # 获取 data_files
-    data_files = data.get("data_files", {})
-    files = data_files.get("files", [])
-
-    if not files:
-        print("Warning: No files defined in data_files.files")
-        return
-
     updated = False
-    for file_info in files:
-        file_path = dataset_path / file_info.get("path", "")
-        if not file_path.exists():
-            print(f"Warning: File not found: {file_path}")
-            continue
 
-        sha256 = compute_sha256(file_path)
-        old_sha256 = file_info.get("sha256", "")
+    def update_file_list(section_name: str) -> None:
+        nonlocal updated
+        section = data.get(section_name, {}) or {}
+        files = section.get("files", []) or []
+        if not files:
+            return
 
-        if old_sha256 != sha256:
-            file_info["sha256"] = sha256
-            updated = True
-            print(f"Updated sha256 for {file_info['path']}: {sha256}")
-        else:
-            print(f"Unchanged: {file_info['path']}: {sha256}")
+        for file_info in files:
+            file_path = dataset_path / file_info.get("path", "")
+            if not file_path.exists():
+                print(f"Warning: File not found: {file_path}")
+                continue
+
+            sha256 = compute_sha256(file_path)
+            old_sha256 = file_info.get("sha256", "")
+
+            if old_sha256 != sha256:
+                file_info["sha256"] = sha256
+                updated = True
+                print(f"Updated sha256 for {file_info['path']}: {sha256}")
+            else:
+                print(f"Unchanged: {file_info['path']}: {sha256}")
+
+    # 更新 data_files 与 source_files（若存在）
+    update_file_list("data_files")
+    update_file_list("source_files")
+
+    if not (data.get("data_files", {}).get("files") or data.get("source_files", {}).get("files")):
+        print("Warning: No files defined in data_files.files or source_files.files")
+        return
 
     if updated:
         # 写回 dataset.json

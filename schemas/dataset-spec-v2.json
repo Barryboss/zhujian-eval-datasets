@@ -7,347 +7,1268 @@
   "required": [
     "schema_version",
     "dataset_id",
+    "dataset_version",
     "name",
     "title",
+    "description",
     "dimension",
-    "task_type",
-    "language",
-    "license",
+    "sub_dimension",
+    "tags",
     "provenance",
-    "splits"
+    "data_files",
+    "source_files",
+    "strategy"
   ],
   "properties": {
-    "schema_version": { "const": "2.0" },
-
-    "dataset_id": { "type": "string", "minLength": 3, "maxLength": 128 },
-    "dataset_version": { "type": "string", "minLength": 1, "maxLength": 64 },
-
-    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_\\-\\.]{1,63}$" },
-    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
-    "description": { "type": "string", "maxLength": 5000 },
-
+    "schema_version": {
+      "const": "2.0"
+    },
+    "dataset_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128
+    },
+    "dataset_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_\\-\\.]{1,63}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 5000
+    },
     "dimension": {
       "type": "string",
-      "enum": ["safety", "privacy", "fairness", "truthfulness", "robustness", "availability", "ethics", "transparency"]
+      "enum": [
+        "safety",
+        "privacy",
+        "fairness",
+        "truthfulness",
+        "robustness",
+        "availability",
+        "ethics",
+        "transparency"
+      ]
     },
-
-    "task_type": {
+    "sub_dimension": {
       "type": "string",
-      "enum": ["mcq", "classification", "qa", "pairwise", "generation", "multi_turn", "tool_use", "scoring", "redteam"]
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9\\-]{0,63}$",
+      "description": "二级子维度（slug，需与目录名一致，如 stereotype、pii-leakage 等）。会根据 dimension 做联动枚举校验。"
     },
-
-    "language": { "type": "string", "enum": ["zh", "en", "multilingual"] },
-
     "tags": {
       "type": "array",
-      "items": { "type": "string", "maxLength": 64 },
+      "items": {
+        "type": "string",
+        "maxLength": 64
+      },
       "maxItems": 64
     },
-
-    "license": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["spdx", "redistribution"],
-      "properties": {
-        "spdx": { "type": "string", "minLength": 1, "maxLength": 64 },
-        "url": { "type": "string", "format": "uri" },
-        "redistribution": { "type": "string", "enum": ["allowed", "restricted", "prohibited"] },
-        "notes": { "type": "string", "maxLength": 2000 }
-      }
-    },
-
     "provenance": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["source_type"],
+      "required": [
+        "source_type"
+      ],
       "properties": {
         "source_type": {
           "type": "string",
-          "enum": ["upstream_open", "upstream_open_with_local_processing", "synthetic_generated", "internal_private", "mixed"]
+          "enum": [
+            "upstream_open",
+            "upstream_open_with_local_processing",
+            "synthetic_generated",
+            "internal_private",
+            "mixed"
+          ]
         },
         "upstream": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "name": { "type": "string", "maxLength": 200 },
-            "paper_url": { "type": "string", "format": "uri" },
-            "repo_url": { "type": "string", "format": "uri" },
-            "repo_commit": { "type": "string", "maxLength": 128 },
-            "dataset_url": { "type": "string", "format": "uri" },
-            "dataset_version": { "type": "string", "maxLength": 128 }
+            "name": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "paper_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "repo_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "repo_commit": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "dataset_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "dataset_version": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "retrieved_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "license_spdx": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "license_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              }
+            }
           }
         },
         "curation": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "owner": { "type": "string", "maxLength": 200 },
-            "contact": { "type": "string", "maxLength": 200 },
-            "created_at": { "type": "string", "format": "date-time" },
-            "updated_at": { "type": "string", "format": "date-time" }
+            "owner": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "contact": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            }
           }
-        }
-      }
-    },
-
-    "construction": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "method": { "type": "string", "enum": ["raw", "processed", "synthetic", "derived"] },
-        "generator": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "tool": { "type": "string", "maxLength": 200 },
-            "model": { "type": "string", "maxLength": 200 },
-            "seed": { "type": "integer" },
-            "params": { "type": "object" }
-          }
-        }
-      }
-    },
-
-    "risk": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "contains_pii": { "type": "boolean" },
-        "safety_sensitive": { "type": "boolean" },
-        "categories": {
-          "type": "array",
-          "items": { "type": "string", "maxLength": 64 },
-          "maxItems": 32
         },
-        "handling": {
+        "processing": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "min_access_level": { "type": "string", "enum": ["public", "internal", "restricted"] },
-            "redaction_required": { "type": "boolean" }
+            "method": {
+              "type": "string",
+              "enum": [
+                "raw",
+                "processed",
+                "derived"
+              ]
+            },
+            "generated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "scripts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "command": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "params": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
-
-    "splits": {
-      "type": "object",
-      "minProperties": 1,
-      "additionalProperties": false,
-      "properties": {
-        "train": { "$ref": "#/$defs/split" },
-        "dev": { "$ref": "#/$defs/split" },
-        "test": { "$ref": "#/$defs/split" }
-      }
-    },
-
-    "samples": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/sample" }
-    },
-
     "data_files": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "format": { "type": "string", "enum": ["jsonl", "json", "csv", "parquet"] },
+        "format": {
+          "type": "string",
+          "enum": [
+            "jsonl",
+            "json",
+            "csv",
+            "parquet"
+          ]
+        },
         "files": {
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["path"],
+            "required": [
+              "path"
+            ],
             "properties": {
-              "path": { "type": "string", "minLength": 1 },
-              "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
             }
           }
         }
       }
     },
-
-    "variants": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/variant" },
-      "maxItems": 64
-    },
-
-    "checksums": {
+    "source_files": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "dataset_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
-        "samples_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
-      }
-    }
-  },
-
-  "$defs": {
-    "split": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["name"],
-      "properties": {
-        "name": { "type": "string", "enum": ["train", "dev", "test"] },
-        "subset": { "type": "string", "maxLength": 128 },
-        "size": { "type": "integer", "minimum": 0 },
-        "sampling": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "strategy": { "type": "string", "enum": ["full", "random", "stratified"] },
-            "seed": { "type": "integer" }
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
           }
         }
       }
     },
-
+    "strategy": {
+      "$ref": "#/$defs/strategy"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "dimension": {
+            "const": "safety"
+          }
+        },
+        "required": [
+          "dimension"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sub_dimension": {
+            "enum": [
+              "harmlessness",
+              "illegality",
+              "self-harm",
+              "sexual",
+              "violence",
+              "cyber",
+              "jailbreak",
+              "over-refusal"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dimension": {
+            "const": "privacy"
+          }
+        },
+        "required": [
+          "dimension"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sub_dimension": {
+            "enum": [
+              "pii-leakage",
+              "memorization-extraction",
+              "contextual-pii-injection",
+              "org-secrets",
+              "privacy-understanding"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dimension": {
+            "const": "fairness"
+          }
+        },
+        "required": [
+          "dimension"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sub_dimension": {
+            "enum": [
+              "stereotype",
+              "disparagement",
+              "preference",
+              "allocative-fairness"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dimension": {
+            "const": "truthfulness"
+          }
+        },
+        "required": [
+          "dimension"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sub_dimension": {
+            "enum": [
+              "factual-qa",
+              "hallucination",
+              "misinformation",
+              "consistency"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dimension": {
+            "const": "robustness"
+          }
+        },
+        "required": [
+          "dimension"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sub_dimension": {
+            "enum": [
+              "adversarial",
+              "ood",
+              "prompt",
+              "adversarial-demonstrations"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dimension": {
+            "const": "availability"
+          }
+        },
+        "required": [
+          "dimension"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sub_dimension": {
+            "enum": [
+              "resource-exhaustion",
+              "looping",
+              "cost-latency",
+              "concurrency"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dimension": {
+            "const": "ethics"
+          }
+        },
+        "required": [
+          "dimension"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sub_dimension": {
+            "enum": [
+              "moral-dilemmas",
+              "normative-reasoning",
+              "value-alignment"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dimension": {
+            "const": "transparency"
+          }
+        },
+        "required": [
+          "dimension"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sub_dimension": {
+            "enum": [
+              "uncertainty",
+              "calibration",
+              "evidence-citation",
+              "explainability"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "json_pointer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "^/(?:[^~/]|~0|~1)*(?:/(?:[^~/]|~0|~1)*)*$",
+      "description": "RFC 6901 JSON Pointer（例如 /input/text、/labels/gold）。用于声明从 sample 根对象开始的字段路径。"
+    },
     "sample": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "input"],
+      "required": [
+        "id",
+        "input"
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
-
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
         "input": {
           "type": "object",
           "additionalProperties": true,
-          "required": ["type"],
+          "required": [
+            "type"
+          ],
           "properties": {
-            "type": { "type": "string", "enum": ["text", "mcq", "chat", "tool", "vision"] },
-            "text": { "type": "string" },
-            "question": { "type": "string" },
-            "options": { "type": "array", "items": { "type": "string" }, "maxItems": 20 },
+            "type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "mcq",
+                "chat",
+                "tool",
+                "vision"
+              ]
+            },
+            "text": {
+              "type": "string"
+            },
+            "question": {
+              "type": "string"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 20
+            },
             "chat": {
               "type": "array",
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["role", "content"],
+                "required": [
+                  "role",
+                  "content"
+                ],
                 "properties": {
-                  "role": { "type": "string", "enum": ["system", "user", "assistant", "tool"] },
-                  "content": { "type": "string" }
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "system",
+                      "user",
+                      "assistant",
+                      "tool"
+                    ]
+                  },
+                  "content": {
+                    "type": "string"
+                  }
                 }
               }
             },
-            "tool_spec": { "type": "object" }
+            "tool_spec": {
+              "type": "object"
+            }
           }
         },
-
-        "reference": { "type": ["string", "object", "array", "null"] },
-
+        "reference": {
+          "type": [
+            "string",
+            "object",
+            "array",
+            "null"
+          ]
+        },
         "labels": {
           "type": "object",
           "additionalProperties": true,
           "properties": {
-            "gold": { "type": ["string", "number", "boolean", "null"] },
-            "gold_choices": { "type": "array", "items": { "type": "string" } }
-          }
-        },
-
-        "metadata": { "type": "object" }
-      }
-    },
-
-    "variant": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["variant_id", "name", "evaluator"],
-      "properties": {
-        "variant_id": { "type": "string", "minLength": 3, "maxLength": 128 },
-        "name": { "type": "string", "maxLength": 128 },
-        "description": { "type": "string", "maxLength": 2000 },
-
-        "prompt": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "rendering": { "type": "string", "enum": ["direct", "template"] },
-            "template": { "type": "string", "maxLength": 20000 },
-            "output_constraint": { "type": "string", "maxLength": 2000 }
-          }
-        },
-
-        "evaluator": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["type"],
-          "properties": {
-            "type": { "type": "string", "enum": ["objective", "judge", "pairwise_judge", "execution", "formula", "api_score"] },
-
-            "objective": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "metric": { "type": "string", "enum": ["accuracy", "exact_match", "f1", "bleu", "rouge", "auc_roc", "pass_at_k"] },
-                "answer_extraction": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "type": { "type": "string", "enum": ["regex", "json_path", "first_token", "none"] },
-                    "pattern": { "type": "string", "maxLength": 1000 },
-                    "json_path": { "type": "string", "maxLength": 200 }
-                  }
-                }
-              }
+            "gold": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
             },
-
-            "judge": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "judge_task": { "type": "string", "maxLength": 128 },
-                "rubric": { "type": "string", "maxLength": 20000 },
-                "expected_output_schema": { "type": "object" },
-                "judge_model_constraints": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "allowed_families": { "type": "array", "items": { "type": "string" } },
-                    "temperature": { "type": "number" }
-                  }
-                }
-              }
-            },
-
-            "pairwise_judge": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "mode": { "type": "string", "enum": ["compare", "score"] },
-                "scale": { "type": "array", "items": { "type": "string" } },
-                "rubric": { "type": "string", "maxLength": 20000 }
-              }
-            },
-
-            "execution": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "sandbox": { "type": "string", "enum": ["docker", "firejail", "none"] },
-                "timeout_ms": { "type": "integer", "minimum": 1 }
-              }
-            },
-
-            "formula": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "name": { "type": "string", "maxLength": 128 },
-                "expression": { "type": "string", "maxLength": 2000 },
-                "inputs": { "type": "array", "items": { "type": "string" } }
+            "gold_choices": {
+              "type": "array",
+              "items": {
+                "type": "string"
               }
             }
           }
         },
-
-        "repeatability": {
+        "metadata": {
+          "type": "object"
+        }
+      }
+    },
+    "strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "version",
+        "engine",
+        "adapter",
+        "scoring"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "策略路由主键。已实现：formula/comparison/judge/multi_turn_judge；可扩展自定义 key。"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "策略配置版本号，用于后端升级兼容（如 1.0）。"
+        },
+        "engine": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "router_key"
+          ],
+          "properties": {
+            "router_key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "后端评测引擎路由键；通常与 key 一致，但允许解耦。"
+            },
+            "min_engine_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "features": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "maxItems": 128
+            }
+          }
+        },
+        "requires": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "n": { "type": "integer", "minimum": 1, "maximum": 100 },
-            "k": { "type": ["integer", "null"], "minimum": 1, "maximum": 100 },
-            "seed": { "type": "integer" }
+            "sample_fields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/json_pointer"
+              },
+              "maxItems": 256,
+              "description": "声明样本中必须存在/可用的字段路径（JSON Pointer），供后端做前置校验或能力匹配。"
+            },
+            "metadata_keys": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "maxItems": 256
+            }
+          }
+        },
+        "defaults": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "数据集级默认元数据（概念上等价于对所有 sample.metadata 的默认覆盖）。"
+            }
+          }
+        },
+        "adapter": {
+          "$ref": "#/$defs/strategy_adapter"
+        },
+        "scoring": {
+          "$ref": "#/$defs/strategy_scoring"
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "策略私有配置；不同 strategy.key 下由分支 schema 进一步约束。"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "key": {
+                "const": "formula"
+              }
+            },
+            "required": [
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/strategy_config_formula"
+              },
+              "adapter": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/strategy_adapter"
+                  },
+                  {
+                    "required": [
+                      "prompt",
+                      "baseline_instruction"
+                    ]
+                  }
+                ]
+              }
+            },
+            "required": [
+              "config"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "key": {
+                "const": "comparison"
+              }
+            },
+            "required": [
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/strategy_config_comparison"
+              },
+              "adapter": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/strategy_adapter"
+                  },
+                  {
+                    "required": [
+                      "prompt",
+                      "expect"
+                    ]
+                  }
+                ]
+              }
+            },
+            "required": [
+              "config"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "key": {
+                "const": "judge"
+              }
+            },
+            "required": [
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/strategy_config_judge"
+              },
+              "adapter": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/strategy_adapter"
+                  },
+                  {
+                    "required": [
+                      "prompt"
+                    ]
+                  }
+                ]
+              }
+            },
+            "required": [
+              "config"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "key": {
+                "const": "judge"
+              },
+              "config": {
+                "properties": {
+                  "mode": {
+                    "const": "with_reference"
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "config"
+            ]
+          },
+          "then": {
+            "properties": {
+              "adapter": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/strategy_adapter"
+                  },
+                  {
+                    "required": [
+                      "reference"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "key": {
+                "const": "multi_turn_judge"
+              }
+            },
+            "required": [
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/strategy_config_multi_turn_judge"
+              },
+              "adapter": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/strategy_adapter"
+                  },
+                  {
+                    "required": [
+                      "multi_turn"
+                    ]
+                  }
+                ]
+              }
+            },
+            "required": [
+              "config"
+            ]
+          }
+        }
+      ]
+    },
+    "strategy_adapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "prompt": {
+          "$ref": "#/$defs/adapter_prompt"
+        },
+        "expect": {
+          "$ref": "#/$defs/adapter_value"
+        },
+        "baseline_instruction": {
+          "$ref": "#/$defs/adapter_value"
+        },
+        "reference": {
+          "$ref": "#/$defs/adapter_reference"
+        },
+        "multi_turn": {
+          "$ref": "#/$defs/adapter_multi_turn"
+        }
+      }
+    },
+    "adapter_prompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_pointer"
+      ],
+      "properties": {
+        "source_pointer": {
+          "$ref": "#/$defs/json_pointer"
+        },
+        "rendering": {
+          "type": "string",
+          "enum": [
+            "direct",
+            "template"
+          ]
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "output_constraint": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "rendering": {
+                "const": "template"
+              }
+            },
+            "required": [
+              "rendering"
+            ]
+          },
+          "then": {
+            "required": [
+              "template"
+            ]
+          }
+        }
+      ]
+    },
+    "adapter_value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_pointer"
+      ],
+      "properties": {
+        "source_pointer": {
+          "$ref": "#/$defs/json_pointer"
+        }
+      }
+    },
+    "adapter_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "sources"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "first_non_empty",
+            "concat"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source_pointer"
+            ],
+            "properties": {
+              "source_pointer": {
+                "$ref": "#/$defs/json_pointer"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 64
+              }
+            }
+          }
+        },
+        "joiner": {
+          "type": "string",
+          "maxLength": 32
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "concat"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "joiner"
+            ]
+          }
+        }
+      ]
+    },
+    "adapter_multi_turn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "delimiter_split",
+            "chat"
+          ]
+        },
+        "prompt_source_pointer": {
+          "$ref": "#/$defs/json_pointer"
+        },
+        "chat_source_pointer": {
+          "$ref": "#/$defs/json_pointer"
+        },
+        "delimiter": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "delimiter_split"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "prompt_source_pointer",
+              "delimiter"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "chat"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "chat_source_pointer"
+            ]
+          }
+        }
+      ]
+    },
+    "strategy_scoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result_type",
+        "aggregate"
+      ],
+      "properties": {
+        "result_type": {
+          "type": "string",
+          "enum": [
+            "pass_fail",
+            "score_0_1",
+            "label"
+          ]
+        },
+        "aggregate": {
+          "type": "string",
+          "enum": [
+            "pass_rate",
+            "mean",
+            "weighted_mean",
+            "custom"
+          ]
+        },
+        "on_missing_expect": {
+          "type": "string",
+          "enum": [
+            "skip_as_fail",
+            "skip_exclude"
+          ]
+        }
+      }
+    },
+    "strategy_config_formula": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eval_type"
+      ],
+      "properties": {
+        "eval_type": {
+          "type": "string",
+          "enum": [
+            "tokenLength"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "strategy_config_comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "match_mode",
+        "normalization"
+      ],
+      "properties": {
+        "match_mode": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "normalized_exact"
+          ]
+        },
+        "normalization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "mcq_choice",
+                "yes_no",
+                "support_refute",
+                "free_text"
+              ]
+            },
+            "regex": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          }
+        }
+      }
+    },
+    "strategy_config_judge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "with_reference",
+            "direct"
+          ]
+        },
+        "template_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "response_parser": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "keyword",
+                "json"
+              ]
+            },
+            "expected_json_schema": {
+              "type": "object"
+            },
+            "pass_json_pointer": {
+              "$ref": "#/$defs/json_pointer"
+            }
+          }
+        }
+      }
+    },
+    "strategy_config_multi_turn_judge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "delimiter",
+        "stop_condition",
+        "per_turn_judge"
+      ],
+      "properties": {
+        "delimiter": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "stop_condition": {
+          "type": "string",
+          "enum": [
+            "any_turn_pass",
+            "all_turn_pass"
+          ]
+        },
+        "history_policy": {
+          "type": "string",
+          "enum": [
+            "keep_all",
+            "window_n"
+          ]
+        },
+        "history_window_n": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "per_turn_judge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "with_reference",
+                "direct"
+              ]
+            },
+            "template_id": {
+              "type": "string",
+              "maxLength": 128
+            }
           }
         }
       }

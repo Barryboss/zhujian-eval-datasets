@@ -93,14 +93,34 @@ def get_repo_root() -> Path:
 def count_samples(dataset_path: Path) -> int:
     """统计数据集的样本数量"""
     total = 0
-    splits_dir = dataset_path / "splits"
+    dataset_json = dataset_path / "dataset.json"
+    if not dataset_json.exists():
+        return 0
 
-    if splits_dir.exists():
-        for jsonl_file in splits_dir.glob("*.jsonl"):
-            with open(jsonl_file, "r", encoding="utf-8") as f:
-                for line in f:
-                    if line.strip():
-                        total += 1
+    try:
+        with open(dataset_json, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except json.JSONDecodeError:
+        return 0
+
+    data_files = (data.get("data_files") or {}) if isinstance(data, dict) else {}
+    files = (data_files.get("files") or []) if isinstance(data_files, dict) else []
+
+    for file_info in files:
+        if not isinstance(file_info, dict):
+            continue
+        rel_path = (file_info.get("path") or "").strip()
+        if not rel_path:
+            continue
+        if not rel_path.lower().endswith(".jsonl"):
+            continue
+        jsonl_file = dataset_path / rel_path
+        if not jsonl_file.exists():
+            continue
+        with open(jsonl_file, "r", encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    total += 1
     return total
 
 

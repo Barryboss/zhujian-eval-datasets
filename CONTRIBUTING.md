@@ -23,18 +23,18 @@ git checkout -b add-dataset/<dataset_id>
 根据数据集的维度和子维度，在正确位置创建目录：
 
 ```bash
-mkdir -p datasets/<dimension>/<sub_dimension>/<dataset_id>/splits
+mkdir -p datasets/<dimension>/<sub_dimension>/<dataset_id>/
 ```
 
 示例：
 
 ```bash
-mkdir -p datasets/fairness/stereotype/ds_fairness_my_dataset_v1/splits
+mkdir -p datasets/fairness/stereotype/ds_fairness_my_dataset_v1/
 ```
 
 ### 4. 编写 dataset.json
 
-参考 `examples/` 目录或 `docs/schema-guide.md` 创建 `dataset.json`：
+参考 `docs/schema-guide.md` 创建 `dataset.json`：
 
 ```json
 {
@@ -45,9 +45,8 @@ mkdir -p datasets/fairness/stereotype/ds_fairness_my_dataset_v1/splits
   "title": "我的数据集标题",
   "description": "数据集描述...",
   "dimension": "fairness",
-  "task_type": "mcq",
-  "language": "zh",
-  "tags": ["tag1", "tag2"],
+  "sub_dimension": "stereotype",
+  "tags": ["lang:zh", "tag1", "tag2"],
   "license": {
     "spdx": "CC-BY-4.0",
     "redistribution": "allowed"
@@ -64,37 +63,41 @@ mkdir -p datasets/fairness/stereotype/ds_fairness_my_dataset_v1/splits
       "created_at": "2026-01-19T00:00:00Z"
     }
   },
-  "splits": {
-    "test": {
-      "name": "test",
-      "size": 100
-    }
-  },
   "data_files": {
     "format": "jsonl",
     "files": [
       {
-        "path": "splits/test.jsonl",
+        "path": "data.jsonl",
         "sha256": ""
       }
     ]
   },
-  "variants": [
-    {
-      "variant_id": "v-objective-mcq-accuracy-1",
-      "name": "准确率评测",
-      "evaluator": {
-        "type": "objective",
-        "objective": {
-          "metric": "accuracy"
-        }
-      }
+  "strategy": {
+    "key": "comparison",
+    "version": "1.0",
+    "engine": { "router_key": "comparison" },
+    "adapter": {
+      "prompt": {
+        "source_pointer": "/input",
+        "rendering": "template",
+        "template": "问题：{input.question}\n选项：\n{input.options}\n\n请只输出选项字母（A/B）。"
+      },
+      "expect": { "source_pointer": "/labels/gold" }
+    },
+    "scoring": {
+      "result_type": "pass_fail",
+      "aggregate": "pass_rate",
+      "on_missing_expect": "skip_as_fail"
+    },
+    "config": {
+      "match_mode": "normalized_exact",
+      "normalization": { "type": "mcq_choice", "regex": "(?i)\\b([AB])\\b" }
     }
-  ]
+  }
 }
 ```
 
-### 5. 创建 test.jsonl
+### 5. 创建 data.jsonl
 
 每行一个 JSON 对象：
 
@@ -109,7 +112,7 @@ mkdir -p datasets/fairness/stereotype/ds_fairness_my_dataset_v1/splits
 python scripts/compute-checksum.py datasets/<dimension>/<sub_dimension>/<dataset_id>/
 ```
 
-脚本会自动计算 `splits/test.jsonl` 的 sha256 并更新 `dataset.json`。
+脚本会自动计算 `data.jsonl` 的 sha256 并更新 `dataset.json`。
 
 ### 7. 本地校验
 
@@ -138,7 +141,21 @@ git commit -m "Add dataset: <dataset_id>"
 git push origin add-dataset/<dataset_id>
 ```
 
-然后在 GitHub 上创建 Pull Request。
+然后在 GitHub 上创建 Pull Request（PR）。
+
+#### PR 提交规范（必须按模板填写）
+
+本仓库启用 PR 模板：`.github/PULL_REQUEST_TEMPLATE.md`。创建 PR 后，请在 PR 描述中**逐项填写并勾选**，确保 reviewer 能快速核对：
+
+- **变更类型**：勾选“新增数据集/更新现有数据集/修复数据问题/更新文档/其他”
+- **描述**：简要说明本次变更内容与目的
+- **数据集信息（新增/更新时必填）**：`dataset_id`、维度、子维度、样本数量、语言、许可证
+- **提交 Checklist（必须完成）**
+  - 数据集相关：目录选择正确、`dataset_id` 命名规范、`dataset.json` 必填完整、`data.jsonl` 存在且格式正确、sample `id` 唯一
+  - 校验相关：已计算并填入 `data_files.files[].sha256`；本地校验通过 `python scripts/validate.py --path <dataset_path>/`
+  - 文档相关：已更新 `README.md` 覆盖统计表格
+  - 合规相关：许可证信息准确、上游数据允许再分发、不包含敏感个人信息（PII）或已按要求脱敏
+- **上游数据源**：如来自外部数据/论文/仓库，请补充来源链接，便于溯源审计
 
 ## 提交 Checklist
 
@@ -147,39 +164,14 @@ git push origin add-dataset/<dataset_id>
 - [ ] 选择了正确的维度和子维度目录
 - [ ] `dataset_id` 命名符合规范：`ds_<dimension>_<slug>_v<major>`
 - [ ] `dataset.json` 所有必填字段已完整填写
-- [ ] `splits/test.jsonl` 文件存在且格式正确
+- [ ] `data.jsonl` 文件存在且格式正确
 - [ ] 每个 sample 的 `id` 字段唯一
 - [ ] `sha256` 已计算并填入 `data_files.files[].sha256`
 - [ ] 本地校验通过：`python scripts/validate.py --path <dataset_path>/`
 - [ ] 已更新 `README.md` 中的覆盖统计表格
 - [ ] 许可证信息准确（确认上游数据集允许再分发）
 
-## 命名规范详解
 
-### dataset_id
-
-| 组成 | 规则 | 示例 |
-|------|------|------|
-| 前缀 | 固定 `ds_` | - |
-| 维度 | 小写，对应目录名 | `fairness`, `safety`, `privacy` |
-| 标识 | 小写，下划线分隔，简洁明了 | `crows_pairs`, `bbq`, `truthful_qa` |
-| 版本 | `v` + 主版本号 | `v1`, `v2` |
-
-完整示例：`ds_fairness_crows_pairs_v1`
-
-### name
-
-- 小写字母、数字、下划线、短横线、点号
-- 2-64 字符
-- 工程/文件系统友好
-
-### variant_id
-
-格式：`v-<evaluator_type>-<task>-<metric>-<n>`
-
-示例：
-- `v-objective-mcq-accuracy-1`
-- `v-judge-safety-passfail-1`
 
 ## 常见错误与解决方案
 
@@ -193,7 +185,7 @@ git push origin add-dataset/<dataset_id>
 
 ### 2. Checksum 不匹配
 
-**错误**：`Checksum mismatch for splits/test.jsonl`
+**错误**：`Checksum mismatch for data.jsonl`
 
 **原因**：修改 jsonl 文件后未更新 sha256
 
@@ -203,7 +195,7 @@ git push origin add-dataset/<dataset_id>
 
 **错误**：`Duplicate sample id: xxx`
 
-**原因**：`test.jsonl` 中存在重复的 `id`
+**原因**：`data.jsonl` 中存在重复的 `id`
 
 **解决**：确保每个 sample 的 `id` 字段唯一
 
@@ -228,7 +220,7 @@ git push origin add-dataset/<dataset_id>
 PR 将按以下标准进行审查：
 
 1. **Schema 合规**：`dataset.json` 通过 Schema 校验
-2. **数据完整**：`test.jsonl` 格式正确，样本完整
+2. **数据完整**：`data.jsonl` 格式正确，样本完整
 3. **可复现**：提供完整的 provenance 信息
 4. **许可证合规**：上游数据集允许再分发
 5. **文档更新**：README.md 统计表格已更新
@@ -238,7 +230,7 @@ PR 将按以下标准进行审查：
 如有问题，请：
 
 1. 查阅 `docs/` 目录下的文档
-2. 参考 `examples/` 目录下的示例
+2. 参考 `datasets/` 目录下已存在的数据集示例
 3. 在 GitHub Issues 中提问
 
 感谢你的贡献！
